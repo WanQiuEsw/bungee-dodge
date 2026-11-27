@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>下班蹦极 · 躲锅大作战 (Bungee Dodge)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; touch-action: manipulation; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #FFF5E9;
+      color: #2D243B;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--content-top, var(--safe-area-inset-top, env(safe-area-inset-top, 10px)));
+      padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 10px));
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    .screen { display: none; flex: 1; min-height: 0; flex-direction: column; }
+    .screen.is-active { display: flex; }
+  </style>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <!-- 首页 -->
+    <section class="screen is-active" id="screen-home" aria-label="游戏首页">
+      <div class="home-top">
+        <div class="coin-pill" id="home-coins">🪙 0 摸鱼币</div>
+        <div class="home-best" id="home-best-badge">最高 0 层</div>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-kicker">✨ 软萌逃班肉鸽 · 攒币换萌宠</div>
+        <h1 class="hero-title">下班蹦极</h1>
+        <p class="hero-sub">按住蓄力起跳 · 躲开老板黑锅 · 攒摸鱼币解锁 6 只软萌打工人</p>
+
+        <!-- 实时动态萌宠互动舞台 -->
+        <div class="mascot-stage-box" id="home-stage-box" aria-label="萌宠角色实时预览">
+          <canvas id="home-canvas" width="320" height="196"></canvas>
+          <div class="mascot-stage-bar">
+            <div class="mascot-name-wrap">
+              <strong id="home-char-name">橘顶卡皮巴拉</strong>
+              <span id="home-char-role">情绪最稳摸鱼员 · 点我互动</span>
+            </div>
+            <button type="button" class="btn-wardrobe" id="btn-chars">
+              <span>🎀 换角色</span>
+              <em id="home-char-count">1/6</em>
+              <i class="red-dot" id="char-red-dot" hidden></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 档难度选择 -->
+        <div class="diff-group" id="diff-picker" role="radiogroup" aria-label="难度选择">
+          <button type="button" class="diff-btn" data-diff="casual">
+            <strong>🟢 休闲摸鱼</strong>
+            <span>×0.8 · 前5跳线</span>
+          </button>
+          <button type="button" class="diff-btn is-selected" data-diff="standard">
+            <strong>🟠 标准狂飙</strong>
+            <span>×1.0 · 每10层咒</span>
+          </button>
+          <button type="button" class="diff-btn" data-diff="hell">
+            <strong>🔴 炼狱跑酷</strong>
+            <span>×1.6 · 开局移台</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-cta">
+        <div class="cta-main-row">
+          <button type="button" class="btn btn-primary btn-xl" id="btn-start">🚀 开始下班狂飙</button>
+          <button type="button" class="btn btn-dark btn-daily" id="btn-daily">
+            <strong>📅 每日同种</strong>
+            <span id="daily-date-tag">同图 PK</span>
+          </button>
+        </div>
+        <div class="home-sub-actions">
+          <button type="button" class="btn btn-ghost" id="btn-codex">📖 图鉴 <span id="codex-count">0/18</span></button>
+          <button type="button" class="btn btn-ghost" id="btn-sound-home">🔊 音效</button>
+          <button type="button" class="btn btn-ghost" id="btn-motion-home">✨ 动效</button>
+        </div>
+        <p class="startup-status" id="startup-status" role="status">点萌宠互动 · 玩游戏攒币解锁全部 6 只萌宠</p>
+      </div>
+    </section>
+
+    <!-- 对局主界面 -->
+    <section class="screen" id="screen-play" aria-label="游戏进行中">
+      <header class="hud-bar">
+        <div class="hud-left">
+          <button type="button" class="icon-btn" id="btn-back" aria-label="返回首页">←</button>
+          <div class="hud-floor-pill">
+            <strong id="hud-floor">第 0 层</strong>
+            <span id="hud-seed">#0000</span>
+          </div>
+        </div>
+        <div class="hud-center">
+          <strong class="hud-score" id="hud-score">0</strong>
+          <span class="hud-mult" id="hud-mult">×1.0</span>
+        </div>
+        <div class="hud-right">
+          <span class="shield-pill" id="hud-shield" hidden>🛡️×1</span>
+          <button type="button" class="icon-btn" id="btn-sound" aria-label="开关音效">🔊</button>
+        </div>
+      </header>
+
+      <div class="status-strip">
+        <div class="dash-wrap">
+          <span class="dash-label">🚀 冲刺</span>
+          <div class="dash-track">
+            <div class="dash-fill" id="dash-fill"></div>
+          </div>
+          <span class="dash-pct" id="dash-pct">0%</span>
+        </div>
+        <div class="active-badges" id="hud-badges"></div>
+      </div>
+
+      <div class="stage-wrap" id="stage-wrap">
+        <canvas id="game-canvas" width="360" height="560" aria-label="下班蹦极游戏画面"></canvas>
+        <div class="stage-hint" id="stage-hint">👆 按住屏幕或空格蓄力 · 松手跃向下一个工位</div>
+      </div>
+    </section>
+
+    <!-- 结算与 3:4 战报页 -->
+    <section class="screen" id="screen-result" aria-label="对局结算">
+      <div class="result-scroll">
+        <div class="result-card">
+          <div class="result-stamp" id="res-stamp">准点下班传奇</div>
+          <h2 class="result-title" id="res-title">下班受阻 · 翻车结算</h2>
+          <p class="result-sub" id="res-sub">第 0 层 · 种子 #0000</p>
+
+          <div class="coin-reward-bar">
+            <div class="coin-reward-l">
+              <strong id="res-coins-earned">+0 摸鱼币</strong>
+              <span id="res-coins-total">当前余额 0</span>
+            </div>
+            <button type="button" class="btn-wardrobe btn-wardrobe-sm" id="btn-res-chars">
+              <span id="res-char-cta">🎀 萌宠衣橱</span>
+            </button>
+          </div>
+
+          <div class="result-stats">
+            <div class="stat-box">
+              <span class="stat-k">抵达层数</span>
+              <strong class="stat-v stat-gold" id="res-floor">0 层</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-k">最终得分</span>
+              <strong class="stat-v" id="res-score">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-k">连击 / 诅咒</span>
+              <strong class="stat-v" id="res-meta">0 / 0</strong>
+            </div>
+          </div>
+
+          <p class="death-quote" id="res-quote">差一毫米没赶上下班班车</p>
+
+          <div class="poster-box">
+            <canvas id="poster-canvas" width="600" height="800" aria-label="下班蹦极战报卡"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" class="btn btn-primary btn-lg" id="btn-save-poster">💾 下载 3:4 战报海报</button>
+        <div class="result-row">
+          <button type="button" class="btn btn-secondary" id="btn-copy-summary">📋 复制战绩</button>
+          <button type="button" class="btn btn-dark" id="btn-retry">🔄 秒速重开</button>
+        </div>
+        <div class="result-foot">
+          <button type="button" class="link-btn" id="btn-home-res">返回首页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 萌宠衣橱 / 积分兑换角色弹层（含实时起跳/落地特效试看台） -->
+    <div class="modal-mask" id="modal-chars" hidden role="dialog" aria-modal="true" aria-label="萌宠积分兑换">
+      <div class="modal-sheet modal-sheet-tall">
+        <div class="panel-top">
+          <div>
+            <h3 class="panel-title">🎀 萌宠衣橱 · 积分兑换</h3>
+            <p class="shop-sub-tip">点任意角色试看专属起跳与落地特效 · 纯外观萌化</p>
+          </div>
+          <button type="button" class="icon-btn" id="btn-close-chars" aria-label="关闭">✕</button>
+        </div>
+        <div class="shop-wallet-bar">
+          <span>当前可用积分</span>
+          <strong id="shop-coins-val">🪙 0 摸鱼币</strong>
+        </div>
+        <div class="shop-preview-stage" id="shop-preview-stage">
+          <canvas id="shop-preview-canvas" width="320" height="106" aria-label="角色专属特效实时试看"></canvas>
+          <div class="shop-preview-cap">
+            <strong id="shop-prev-name">橘顶卡皮巴拉</strong>
+            <span id="shop-prev-vfx">起跳橘叶飞散 · 落地温泉水纹</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="char-grid" id="char-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 肉鸽三选一 / Boss 必选诅咒二选一弹层 -->
+    <div class="modal-mask" id="modal-choice" hidden role="dialog" aria-modal="true" aria-label="词条与诅咒选择">
+      <div class="modal-sheet">
+        <div class="choice-head">
+          <span class="choice-pill" id="choice-pill">⛺ 第 8 层休息站</span>
+          <h3 class="choice-title" id="choice-title">挑一张流派词条</h3>
+          <p class="choice-sub" id="choice-sub">永久生效，助你突破老板封锁</p>
+        </div>
+        <div class="choice-list" id="choice-list"></div>
+      </div>
+    </div>
+
+    <!-- 图鉴弹层 -->
+    <div class="modal-mask" id="modal-panel" hidden role="dialog" aria-modal="true" aria-label="图鉴">
+      <div class="modal-sheet modal-sheet-tall">
+        <div class="panel-top">
+          <h3 class="panel-title" id="panel-title">词条与诅咒图鉴</h3>
+          <button type="button" class="icon-btn" id="btn-close-panel" aria-label="关闭">✕</button>
+        </div>
+        <div class="panel-body" id="panel-body"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+
+  <script defer src="./engine.js"></script>
+  <script defer src="./art.js"></script>
+  <script defer src="./platform.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>

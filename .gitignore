@@ -1,0 +1,10 @@
+# 忽略构建目录、打包产物与私有预览文件（严禁上传至公开仓库）
+dist/
+*.zip
+*.json
+preview*
+submit*
+edit*
+.DS_Store
+Thumbs.db
+node_modules/
